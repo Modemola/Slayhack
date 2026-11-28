@@ -1,4 +1,4 @@
-import { callStructured, errorResponse } from "@/lib/claude";
+import { callStructured, errorResponse } from "@/lib/ai";
 import { getJurisdiction } from "@/lib/jurisdictions";
 import { debriefSystem } from "@/lib/prompts";
 import { checkSegments, summarize } from "@/lib/grounding";
@@ -23,11 +23,11 @@ export async function POST(req: Request) {
     const debrief = await callStructured({
       schema: DebriefSchema,
       system: debriefSystem(j),
-      effort: "high",
+      tier: "deep",
       maxTokens: 24_000,
-      content: [
-        { type: "text", text: caseFileBlock(caseFile) },
-        { type: "text", text: `${transcriptBlock(transcript)}\n\nWrite the debrief.` },
+      parts: [
+        { type: "text" as const, text: caseFileBlock(caseFile) },
+        { type: "text" as const, text: `${transcriptBlock(transcript)}\n\nWrite the debrief.` },
       ],
     });
     const ctx = groundingContext(j, caseFile.exhibits);

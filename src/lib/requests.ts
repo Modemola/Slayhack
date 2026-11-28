@@ -5,16 +5,20 @@ import { FACT_CATEGORIES, HearingTurnSchema } from "./schemas";
 
 const MAX_B64 = 4_000_000; // ~3 MB file; Vercel bodies are capped at 4.5 MB
 
-export const ExtractRequest = z.object({
-  jurisdictionId: z.enum(["CA", "EW"]),
-  exhibit: z.object({
-    id: z.string().regex(/^ex-\d{1,3}$/),
-    label: z.string().max(40),
-    fileName: z.string().max(200),
-    mediaType: z.enum(["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf", "text/plain"]),
-    data: z.string().min(1).max(MAX_B64),
-  }),
+const ExhibitFile = z.object({
+  id: z.string().regex(/^ex-\d{1,3}$/),
+  label: z.string().max(40),
+  fileName: z.string().max(200),
+  mediaType: z.enum(["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf", "text/plain"]),
+  data: z.string().min(1).max(MAX_B64),
 });
+
+export const ExtractRequest = z
+  .object({
+    jurisdictionId: z.enum(["CA", "EW"]),
+    exhibits: z.array(ExhibitFile).min(1).max(6),
+  })
+  .refine((r) => r.exhibits.reduce((n, e) => n + e.data.length, 0) <= MAX_B64, "Batch too large");
 
 export const ExhibitText = z.object({
   id: z.string().regex(/^ex-\d{1,3}$/),

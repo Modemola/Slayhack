@@ -1,4 +1,4 @@
-import { callStructured, errorResponse } from "@/lib/claude";
+import { callStructured, errorResponse } from "@/lib/ai";
 import { getJurisdiction } from "@/lib/jurisdictions";
 import { hearingSystem } from "@/lib/prompts";
 import { checkSegment } from "@/lib/grounding";
@@ -26,10 +26,10 @@ export async function POST(req: Request) {
     const turn = await callStructured({
       schema: HearingTurnSchema,
       system: hearingSystem(j, language),
-      effort: "low",
+      tier: "fast",
       maxTokens: 4_000,
-      content: [
-        { type: "text", text: caseFileBlock(caseFile) },
+      parts: [
+        { type: "text" as const, text: caseFileBlock(caseFile) },
         {
           type: "text",
           text: `${transcriptBlock(transcript)}

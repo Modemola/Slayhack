@@ -5,6 +5,9 @@ import { useStore } from "@/lib/client/store";
 import { LANGUAGES, type Triage } from "@/lib/client/types";
 import { LegalAidCallout } from "./LegalAid";
 import { SAMPLE_CASE } from "@/lib/client/sample";
+import { useEffect, useState } from "react";
+import { recordingAvailable } from "@/lib/client/recording";
+import { useProviderStatus } from "@/lib/client/status";
 
 const TRIAGE: { key: keyof Triage; label: string; reason: string }[] = [
   { key: "eviction", label: "I'm being evicted or have an eviction hearing", reason: "Eviction cases have strict deadlines and serious consequences." },
@@ -13,8 +16,17 @@ const TRIAGE: { key: keyof Triage; label: string; reason: string }[] = [
   { key: "injury", label: "Someone was hurt, or there's serious property damage", reason: "Personal injury or major damage claims." },
 ];
 
-export function StartStep({ onSample }: { onSample: () => void }) {
+export function StartStep({ onSample, onRecording }: { onSample: () => void; onRecording: () => void }) {
   const { state, update } = useStore();
+  const status = useProviderStatus();
+  const [hasRecording, setHasRecording] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void recordingAvailable().then((ok) => live && setHasRecording(ok));
+    return () => {
+      live = false;
+    };
+  }, []);
   const flagged = TRIAGE.filter((t) => state.triage[t.key]);
 
   return (
@@ -119,9 +131,18 @@ export function StartStep({ onSample }: { onSample: () => void }) {
           <div className="p-5">
             <p className="font-semibold">{SAMPLE_CASE.title}</p>
             <p className="mt-2 text-sm text-ink-2">{SAMPLE_CASE.blurb}</p>
-            <button type="button" className="btn btn-brass mt-4 w-full" onClick={onSample}>
-              Load the sample evidence
+            {hasRecording && (
+              <>
+                <button type="button" className="btn btn-brass mt-4 w-full" onClick={onRecording}>
+                  ▶ Watch a recorded run
+                </button>
+                <p className="mt-1 text-xs text-muted">A saved real run — instant, uses no AI quota.</p>
+              </>
+            )}
+            <button type="button" className={`btn ${hasRecording ? "btn-ghost" : "btn-brass"} mt-3 w-full`} onClick={onSample} disabled={status?.configured === false}>
+              Run it live with the sample evidence
             </button>
+            {status?.configured === false && <p className="mt-1 text-xs text-warn">Live AI isn&apos;t configured on this server.</p>}
             <p className="mt-2 text-xs text-muted">All names and documents are fictional.</p>
           </div>
         </div>
@@ -129,7 +150,12 @@ export function StartStep({ onSample }: { onSample: () => void }) {
           <p className="font-semibold text-ink">Your privacy</p>
           <ul className="mt-2 list-disc space-y-1 pl-5">
             <li>Nothing is saved. Close this tab and your case is gone.</li>
-            <li>Our server stores nothing. Evidence is sent to our AI provider (Anthropic) only to read it, under their data-retention policy.</li>
+            <li>Our server stores nothing.</li>
+            {status?.configured && (
+              <li>
+                AI provider: <strong>{status.label}</strong>. {status.dataNote}
+              </li>
+            )}
             <li>You can delete everything at any time.</li>
           </ul>
         </div>

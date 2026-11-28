@@ -66,6 +66,8 @@ export interface AppState {
   debrief: CheckedDebrief | null;
   debriefGrounding: GroundingReport | null;
   isSample: boolean;
+  /** Set when viewing a recorded (pre-run) sample session: no live AI calls. */
+  recording: { recordedAt: string; providerLabel: string; models: string } | null;
 }
 
 export const initialState: AppState = {
@@ -85,4 +87,5 @@ export const initialState: AppState = {
   debrief: null,
   debriefGrounding: null,
   isSample: false,
+  recording: null,
 };

@@ -7,7 +7,8 @@ import type { Exhibit, Extraction, Fact } from "@/lib/schemas";
 import type { CheckedAnalysis } from "@/lib/client/types";
 import type { GroundingReport } from "@/lib/grounding";
 
-type ExtractResponse = { extraction: Omit<Extraction, "facts"> & { facts: (Extraction["facts"][number] & { quoteVerified: boolean })[] } };
+type ExtractionWithChecks = Omit<Extraction, "facts"> & { facts: (Extraction["facts"][number] & { quoteVerified: boolean })[] };
+type ExtractResponse = { results: { exhibitId: string; extraction?: ExtractionWithChecks; error?: string }[] };
 type AnalyzeResponse = { analysis: CheckedAnalysis; grounding: GroundingReport };
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain";
@@ -20,32 +21,43 @@ export function useEvidence() {
     stateRef.current = state;
   });
 
-  const runExtraction = useCallback(
-    async (ex: Exhibit, jurisdictionId?: "CA" | "EW") => {
-      update((s) => ({ exhibits: s.exhibits.map((e) => (e.id === ex.id ? { ...e, status: "reading", error: undefined } : e)) }));
+  /** Reads several exhibits in one request (fewer AI calls = more runs on a free quota). */
+  const runBatch = useCallback(
+    async (batch: Exhibit[], jurisdictionId?: "CA" | "EW") => {
+      const ids = new Set(batch.map((e) => e.id));
+      update((s) => ({ exhibits: s.exhibits.map((e) => (ids.has(e.id) ? { ...e, status: "reading", error: undefined } : e)) }));
       try {
         const res = await postJson<ExtractResponse>("/api/extract", {
           jurisdictionId: jurisdictionId ?? stateRef.current.jurisdictionId,
-          exhibit: { id: ex.id, label: ex.label, fileName: ex.fileName, mediaType: ex.mediaType, data: ex.data },
+          exhibits: batch.map((ex) => ({ id: ex.id, label: ex.label, fileName: ex.fileName, mediaType: ex.mediaType, data: ex.data })),
         });
-        const facts: Fact[] = res.extraction.facts.map((f, i) => ({
-          ...f,
-          id: `${ex.id}-f${i + 1}`,
-          exhibitId: ex.id,
-          state: f.quoteVerified && f.confidence !== "low" ? "confirmed" : "unreviewed",
-        }));
-        update((s) => ({
-          exhibits: s.exhibits.map((e) => (e.id === ex.id ? { ...e, status: "done", extraction: res.extraction } : e)),
-          facts: [...s.facts.filter((f) => f.exhibitId !== ex.id), ...facts],
-          analysis: null,
-        }));
+        update((s) => {
+          let facts = s.facts.filter((f) => !ids.has(f.exhibitId));
+          const exhibits = s.exhibits.map((e) => {
+            const r = res.results.find((x) => x.exhibitId === e.id);
+            if (!r) return e;
+            if (!r.extraction) return { ...e, status: "error" as const, error: r.error ?? "Could not read this file." };
+            facts = facts.concat(
+              r.extraction.facts.map((f, i) => ({
+                ...f,
+                id: `${e.id}-f${i + 1}`,
+                exhibitId: e.id,
+                state: f.quoteVerified && f.confidence !== "low" ? ("confirmed" as const) : ("unreviewed" as const),
+              })),
+            );
+            return { ...e, status: "done" as const, extraction: r.extraction };
+          });
+          return { exhibits, facts, analysis: null };
+        });
       } catch (err) {
-        const msg = err instanceof ApiError ? err.message : "Could not read this file.";
-        update((s) => ({ exhibits: s.exhibits.map((e) => (e.id === ex.id ? { ...e, status: "error", error: msg } : e)) }));
+        const msg = err instanceof ApiError ? err.message : "Could not read these files.";
+        update((s) => ({ exhibits: s.exhibits.map((e) => (ids.has(e.id) ? { ...e, status: "error", error: msg } : e)) }));
       }
     },
     [update],
   );
+
+  const runExtraction = useCallback((ex: Exhibit) => runBatch([ex]), [runBatch]);
 
   const addFiles = useCallback(
     async (files: File[], opts?: { fresh?: boolean; jurisdictionId?: "CA" | "EW" }) => {
@@ -72,17 +84,23 @@ export function useEvidence() {
         }
       }
       update((s) => ({ exhibits: [...s.exhibits, ...made] }));
-      // Read up to 3 at a time.
-      const queue = [...made];
-      const workers = Array.from({ length: Math.min(3, queue.length) }, async () => {
-        while (queue.length) {
-          const ex = queue.shift()!;
-          await runExtraction(ex, opts?.jurisdictionId);
+      // Group into batches of up to 6 files / ~3.5 MB, read one batch at a time.
+      const batches: Exhibit[][] = [];
+      let cur: Exhibit[] = [];
+      let size = 0;
+      for (const ex of made) {
+        if (cur.length && (cur.length === 6 || size + ex.data.length > 3_500_000)) {
+          batches.push(cur);
+          cur = [];
+          size = 0;
         }
-      });
-      await Promise.all(workers);
+        cur.push(ex);
+        size += ex.data.length;
+      }
+      if (cur.length) batches.push(cur);
+      for (const b of batches) await runBatch(b, opts?.jurisdictionId);
     },
-    [runExtraction, update],
+    [runBatch, update],
   );
 
   return { addFiles, runExtraction };

@@ -85,7 +85,7 @@ export function useSpeechInput(lang: string) {
 
 /** Text-to-speech with distinct voices for the judge and the landlord. */
 export function useSpeechOutput(lang: string) {
-  const [speaking, setSpeaking] = useState<null | "judge" | "landlord">(null);
+  const [speaking, setSpeaking] = useState<null | "judge" | "landlord" | "you">(null);
   const [supported, setSupported] = useState(false);
 
   useEffect(() => {
@@ -94,7 +94,7 @@ export function useSpeechOutput(lang: string) {
   }, []);
 
   const speak = useCallback(
-    (text: string, who: "judge" | "landlord"): Promise<void> =>
+    (text: string, who: "judge" | "landlord" | "you"): Promise<void> =>
       new Promise((resolve) => {
         if (typeof window === "undefined" || !("speechSynthesis" in window)) return resolve();
         const synth = window.speechSynthesis;
@@ -103,9 +103,10 @@ export function useSpeechOutput(lang: string) {
         u.lang = lang;
         const base = lang.split("-")[0];
         const voices = synth.getVoices().filter((v) => v.lang === lang || v.lang.startsWith(base));
-        if (voices.length) u.voice = who === "judge" ? voices[0] : voices[Math.min(1, voices.length - 1)];
+        const idx = who === "judge" ? 0 : who === "landlord" ? 1 : 2;
+        if (voices.length) u.voice = voices[Math.min(idx, voices.length - 1)];
         u.rate = who === "judge" ? 0.97 : 1.05;
-        u.pitch = who === "judge" ? 0.9 : 1.1;
+        u.pitch = who === "judge" ? 0.9 : who === "landlord" ? 1.1 : 1.25;
         u.onend = () => {
           setSpeaking(null);
           resolve();

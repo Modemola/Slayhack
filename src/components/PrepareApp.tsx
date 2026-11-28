@@ -12,10 +12,13 @@ import { CaseFileStep } from "./CaseFileStep";
 import { HearingStep } from "./HearingStep";
 import { DebriefStep } from "./DebriefStep";
 import { Logo } from "./Logo";
+import { loadRecording } from "@/lib/client/recording";
+import { useProviderStatus } from "@/lib/client/status";
 
 function Shell() {
   const { state, update, reset } = useStore();
   const { addFiles } = useEvidence();
+  const status = useProviderStatus();
 
   const reachable = useMemo(() => {
     const r = new Set<Step>(["start"]);
@@ -52,6 +55,13 @@ function Shell() {
     await addFiles(files, { fresh: true, jurisdictionId: SAMPLE_CASE.jurisdictionId });
   }
 
+  async function watchRecording() {
+    const rec = await loadRecording();
+    if (!rec) return;
+    reset();
+    update(rec);
+  }
+
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-20 border-b border-line bg-paper/90 backdrop-blur">
@@ -65,10 +75,15 @@ function Shell() {
       {state.isSample && (
         <div className="bg-brass-soft px-4 py-2 text-center text-sm text-ink">
           You&apos;re viewing a <strong>fictional sample case</strong>. Nothing here is real.
+          {state.recording && (
+            <span className="block text-xs text-ink-2 sm:inline sm:pl-2">
+              ▶ Recorded run from {new Date(state.recording.recordedAt).toLocaleDateString()} · {state.recording.providerLabel} ({state.recording.models}) · no live AI calls
+            </span>
+          )}
         </div>
       )}
       <main className="mx-auto max-w-6xl px-4 py-8">
-        {state.step === "start" && <StartStep onSample={() => void loadSample()} />}
+        {state.step === "start" && <StartStep onSample={() => void loadSample()} onRecording={() => void watchRecording()} />}
         {state.step === "evidence" && <EvidenceStep />}
         {state.step === "case" && <CaseFileStep />}
         {state.step === "hearing" && <HearingStep />}
@@ -77,6 +92,11 @@ function Shell() {
       <footer className="mx-auto max-w-6xl px-4 pb-10 text-xs text-muted">
         CourtReady is a preparation and education tool, not a law firm, and does not give legal advice. Always check the law
         against the official sources linked in your case file.
+        {status?.configured && (
+          <span className="block pt-1">
+            AI provider: {status.label} · models: {Array.from(new Set(Object.values(status.models ?? {}))).join(", ")}
+          </span>
+        )}
       </footer>
     </div>
   );

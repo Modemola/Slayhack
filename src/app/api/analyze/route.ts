@@ -1,4 +1,4 @@
-import { callStructured, errorResponse } from "@/lib/claude";
+import { callStructured, errorResponse } from "@/lib/ai";
 import { getJurisdiction } from "@/lib/jurisdictions";
 import { analysisSystem } from "@/lib/prompts";
 import { checkSegments, summarize } from "@/lib/grounding";
@@ -27,9 +27,9 @@ export async function POST(req: Request) {
     const analysis = await callStructured({
       schema: AnalysisSchema,
       system: analysisSystem(j),
-      effort: "high",
+      tier: "deep",
       maxTokens: 32_000,
-      content: [
+      parts: [
         {
           type: "text",
           text: `<evidence>\n${exhibitsBlock(exhibits)}\n</evidence>\n<confirmed_facts>\n${factLines}\n</confirmed_facts>${

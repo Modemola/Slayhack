@@ -10,6 +10,8 @@ import type { CheckedDebrief } from "@/lib/client/types";
 import type { GroundingReport } from "@/lib/grounding";
 import { GroundedText, GroundingBadge } from "./Grounded";
 import { LegalAidCallout } from "./LegalAid";
+import { downloadJson, makeRecording } from "@/lib/client/recording";
+import { useProviderStatus } from "@/lib/client/status";
 
 type DebriefResponse = { debrief: CheckedDebrief; grounding: GroundingReport };
 
@@ -51,6 +53,12 @@ export function DebriefStep() {
   const [building, setBuilding] = useState(false);
   const asked = useRef(false);
   const d = state.debrief;
+  const status = useProviderStatus();
+  const [recordMode, setRecordMode] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the URL once on the client
+    setRecordMode(new URLSearchParams(window.location.search).has("record"));
+  }, []);
 
   async function load() {
     setLoading(true);
@@ -216,8 +224,21 @@ export function DebriefStep() {
 
       <LegalAidCallout jurisdictionId={state.jurisdictionId} reasons={[]} tone="info" />
 
+      {recordMode && state.isSample && !state.recording && d && status?.configured && (
+        <div className="card flex flex-wrap items-center justify-between gap-3 border-dashed p-4">
+          <p className="text-sm text-ink-2">Operator tool: save this real run as the public recorded demo.</p>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => downloadJson(makeRecording(state, { label: status.label ?? "", models: status.models ?? {} }), "recording.json")}
+          >
+            Export recording.json
+          </button>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" className="btn btn-ghost" onClick={() => update({ step: "hearing", transcript: [], hearingClosed: false, debrief: null })}>
+        <button type="button" className="btn btn-ghost" onClick={() => update({ step: "hearing", transcript: [], hearingClosed: false, debrief: null, recording: null })}>
           ↺ Practice again
         </button>
         <button

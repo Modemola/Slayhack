@@ -70,6 +70,11 @@ export const ExtractionSchema = z.object({
 });
 export type Extraction = z.infer<typeof ExtractionSchema>;
 
+/** Several exhibits read in one AI call (saves free-tier quota). */
+export const ExtractionBatchSchema = z.object({
+  results: z.array(ExtractionSchema.extend({ exhibitId: z.string().describe("The id of the exhibit this result describes, e.g. ex-2") })),
+});
+
 export const KeyNumbersSchema = z.object({
   tenantName: z.string().nullable(),
   landlordName: z.string().nullable(),

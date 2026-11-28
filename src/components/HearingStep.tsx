@@ -49,6 +49,27 @@ export function HearingStep() {
   const mic = useSpeechInput(state.language.code);
   const tts = useSpeechOutput(state.language.code);
   const endRef = useRef<HTMLDivElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const playRef = useRef(false);
+
+  /** Replays a recorded hearing aloud, line by line. */
+  async function playAloud() {
+    if (playing) {
+      playRef.current = false;
+      tts.stopSpeaking();
+      setPlaying(false);
+      return;
+    }
+    playRef.current = true;
+    setPlaying(true);
+    for (const l of state.transcript) {
+      if (!playRef.current) break;
+      document.getElementById(l.id)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      await tts.speak(l.text, l.speaker);
+    }
+    playRef.current = false;
+    setPlaying(false);
+  }
   const started = useRef(false);
 
   const lastAi = [...state.transcript].reverse().find((l) => l.speaker !== "you");
@@ -143,7 +164,7 @@ export function HearingStep() {
             const ex = l.exhibitId ? state.exhibits.find((e) => e.id === l.exhibitId) : undefined;
             const g = l.grounding?.[0];
             return (
-              <div key={l.id} className={`flex ${l.speaker === "you" ? "justify-end" : "justify-start"}`}>
+              <div key={l.id} id={l.id} className={`flex ${l.speaker === "you" ? "justify-end" : "justify-start"}`}>
                 <div
                   className={`max-w-[85%] rounded-2xl px-4 py-3 ${
                     l.speaker === "you"
@@ -192,9 +213,16 @@ export function HearingStep() {
         {state.hearingClosed ? (
           <div className="border-t border-line bg-paper-2 p-5 text-center">
             <p className="font-serif text-lg font-bold">The hearing is over.</p>
-            <button type="button" className="btn btn-brass mt-3" onClick={() => update({ step: "debrief" })}>
-              See my debrief →
-            </button>
+            <div className="mt-3 flex flex-wrap justify-center gap-3">
+              {state.recording && tts.supported && (
+                <button type="button" className="btn btn-ghost" onClick={() => void playAloud()}>
+                  {playing ? "■ Stop" : "▶ Play the hearing aloud"}
+                </button>
+              )}
+              <button type="button" className="btn btn-brass" onClick={() => update({ step: "debrief" })}>
+                See my debrief →
+              </button>
+            </div>
           </div>
         ) : (
           <div className="border-t border-line bg-white p-4">
