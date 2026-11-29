@@ -19,7 +19,7 @@ export function CitationChip({ cite, index }: { cite: CiteCheck; index: number }
   if (cite.kind === "law") {
     const p = j.provisions.find((x) => x.id === cite.ref);
     const src = p ? j.sources.find((s) => s.id === p.sourceId) : undefined;
-    label = p ? p.cite.replace(/^Cal\. Civ\. Code /, "").replace(/^Housing Act 2004, /, "") : cite.ref;
+    label = p ? p.cite.replace(/^Cal\. Civ\. Code § ?/, "").replace(/^Housing Act 2004, /, "") : cite.ref;
     title = p?.cite ?? cite.ref;
     body = p?.text ?? "";
     href = src?.url;

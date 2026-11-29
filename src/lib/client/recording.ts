@@ -70,10 +70,13 @@ export async function loadRecording(): Promise<Partial<AppState> | null> {
   };
 }
 
+/** public/sample/manifest.json says whether a recording has been published (avoids a 404 probe). */
 export async function recordingAvailable(): Promise<boolean> {
   try {
-    const res = await fetch(RECORDING_URL, { method: "HEAD", cache: "no-store" });
-    return res.ok;
+    const res = await fetch("/sample/manifest.json", { cache: "no-store" });
+    if (!res.ok) return false;
+    const m = (await res.json()) as { recording?: boolean };
+    return m.recording === true;
   } catch {
     return false;
   }

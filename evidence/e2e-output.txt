@@ -1,0 +1,16 @@
+PASS  5 sample exhibits read in ONE batched request
+PASS  facts listed with verified quotes
+PASS  deadline computed by code and shown MISSED
+PASS  blocked hallucination shown struck through
+PASS  grounding badge shown
+PASS  claim amount shown
+PASS  citation popover shows verified statute text
+PASS  landlord spoke during the hearing
+PASS  exhibit presented mid-hearing
+PASS  hearing closed by the judge
+PASS  readiness score shown
+PASS  binder PDF generated in the browser
+PASS  delete everything resets the app
+PASS  no browser errors
+
+14/14 checks passed

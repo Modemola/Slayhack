@@ -24,7 +24,7 @@ Where the PRD and reality disagree, reality wins. Record every change in `docs/P
 - **Log provider friction.** AI API bugs and confusing errors go in `feedback.md` with severity and steps to reproduce.
 
 ## Commands
-`npm test` · `npm run typecheck` · `npm run lint` · `npm run build` · `node scripts/make-sample.cjs` (sample images)
+`npm test` · `npm run e2e` (needs a running app on :3100) · `npm run typecheck` · `npm run lint` · `npm run build` · `node scripts/make-sample.cjs` (sample images)
 
 ## Phases
 0. Setup and deploy ✅
