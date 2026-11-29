@@ -18,7 +18,8 @@ Worldwide, an estimated 5.1 billion people lack meaningful access to justice (Wo
 4. **Walk in ready.** You get a readiness score, stronger rewrites of your weakest answers, a "bring to court" checklist, and a printable binder with the law quoted word for word and every exhibit numbered.
 
 ## How we built it
-- **Claude Opus 5.5** through the Anthropic SDK with **structured outputs** (Zod schemas) for every step. Effort is tuned per task: `low` for live hearing turns, `high` for legal analysis. Prompt caching covers the law pack, and server-side refusal fallbacks are on.
+- **A provider-neutral AI layer:** Google **Gemini** (free tier: Flash-Lite for high-volume calls, Flash for deep analysis) or **Claude Opus 5.5** (structured outputs, refusal fallbacks, prompt caching), switched with one environment variable. Every call returns **structured JSON validated against a Zod schema**. Evidence is read in one batched call to fit a $0 budget.
+- **A /proof page:** the real citation check and calculators run in the judge's browser with no AI or key, so anyone can try to fool them.
 - **Multimodal extraction:** vision on images and native PDF reading produce verbatim transcripts and quoted facts.
 - **Multi-agent hearing:** separate judge and landlord roles. Code decides who speaks next (the judge opens and closes, and the landlord gets a capped number of interventions after the tenant answers). The model only decides what is said.
 - **Voice:** the Web Speech API handles speech-to-text and text-to-speech, with a distinct voice for each role.
@@ -54,4 +55,4 @@ Trust in legal AI doesn't come from a better prompt. It comes from **verificatio
 - Court-specific procedure packs and accessibility testing with screen-reader users.
 
 ## Built with
-Claude Opus 5.5 · Anthropic SDK · Next.js · React · TypeScript · Tailwind CSS · Zod · pdf-lib · Web Speech API · Vitest · Vercel
+Google Gemini · Claude Opus 5.5 · Anthropic SDK · Google GenAI SDK · Next.js · React · TypeScript · Tailwind CSS · Zod · pdf-lib · Web Speech API · Vitest · Vercel
