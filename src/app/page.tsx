@@ -34,9 +34,14 @@ export default function Home() {
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
         <Logo />
-        <Link href="/prepare" className="btn btn-primary">
-          Start preparing
-        </Link>
+        <nav className="flex items-center gap-2">
+          <Link href="/proof" className="btn btn-ghost hidden sm:inline-flex">
+            Proof
+          </Link>
+          <Link href="/prepare" className="btn btn-primary">
+            Start preparing
+          </Link>
+        </nav>
       </header>
 
       <main>
@@ -125,6 +130,9 @@ export default function Home() {
                 facts or the law must cite the statute text or your own evidence — and software, not the AI, checks that every quote
                 really exists. Anything unverifiable is blocked and shown to you as unverified.
               </p>
+              <Link href="/proof" className="mt-5 inline-flex rounded-lg bg-white px-4 py-2 font-semibold text-navy hover:bg-[#f3ede0]">
+                See it run live on the proof page →
+              </Link>
               <ul className="mt-6 space-y-2 text-white/85">
                 <li>⚖️ Law packs quote official statute text verbatim, with sources and version notes.</li>
                 <li>🧮 Money and deadlines are computed by deterministic code you can check.</li>

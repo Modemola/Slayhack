@@ -1,0 +1,9 @@
+
+ RUN  v5.1.2 /home/user/Slayhack
+
+
+ Test Files  4 passed (4)
+      Tests  33 passed (33)
+   Start at  07:33:59
+   Duration  716ms (transform 51%, import 24%, tests 22%, worker 2%)
+
